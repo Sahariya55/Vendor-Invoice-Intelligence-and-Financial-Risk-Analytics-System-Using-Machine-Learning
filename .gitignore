@@ -1,1 +1,23 @@
-data/inventory.db
+# Database
+data/*.db
+*.db
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Virtual environments
+venv/
+.venv/
+
+# Environment files
+.env
+
+# IDE
+.vscode/
+
+# Logs
+*.log
