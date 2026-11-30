@@ -2,32 +2,42 @@ import joblib
 import pandas as pd
 from pathlib import Path
 
-
-# Get project root directory
-BASE_DIR = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 MODEL_PATH = (
-    BASE_DIR
-    / "invoice_flagging"
-    / "models"
-    / "predict_flag_invoice.pkl"
+    PROJECT_ROOT / "models" / "predict_flag_invoice.pkl"
 )
 
 SCALER_PATH = (
-    BASE_DIR
-    / "invoice_flagging"
-    / "models"
-    / "scaler.pkl"
+    PROJECT_ROOT / "models" / "scaler.pkl"
 )
+
+FEATURES = [
+    "invoice_quantity",
+    "invoice_dollars",
+    "Freight",
+    "total_item_quantity",
+    "total_item_dollars"
+]
 
 
 def load_model():
-    """Load trained Random Forest model."""
+
+    if not MODEL_PATH.exists():
+        raise FileNotFoundError(
+            f"Model not found: {MODEL_PATH}"
+        )
+
     return joblib.load(MODEL_PATH)
 
 
 def load_scaler():
-    """Load trained scaler."""
+
+    if not SCALER_PATH.exists():
+        raise FileNotFoundError(
+            f"Scaler not found: {SCALER_PATH}"
+        )
+
     return joblib.load(SCALER_PATH)
 
 
@@ -38,39 +48,22 @@ def predict_invoice_flag(input_data):
 
     input_df = pd.DataFrame(input_data)
 
-    # Same features and same order used during training
-    features = [
-        "invoice_quantity",
-        "invoice_dollars",
-        "Freight",
-        "total_item_quantity",
-        "total_item_dollars"
+    missing = [
+        col for col in FEATURES
+        if col not in input_df.columns
     ]
 
-    X = input_df[features]
+    if missing:
+        raise ValueError(
+            f"Missing required columns: {missing}"
+        )
 
-    # Apply same scaling used during training
+    X = input_df[FEATURES]
+
     X_scaled = scaler.transform(X)
 
-    # Predict
-    input_df["Predicted_Invoice_Flag"] = model.predict(X_scaled)
+    input_df["Predicted_Invoice_Flag"] = model.predict(
+        X_scaled
+    )
 
     return input_df
-
-
-if __name__ == "__main__":
-
-    sample_data = [
-        {
-            "invoice_quantity": 1000,
-            "invoice_dollars": 50000,
-            "Freight": 500,
-            "total_item_quantity": 1000,
-            "total_item_dollars": 40000
-        }
-    ]
-
-    prediction = predict_invoice_flag(sample_data)
-
-    print("\nInvoice Flag Prediction:")
-    print(prediction)

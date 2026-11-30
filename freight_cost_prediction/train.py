@@ -1,4 +1,3 @@
-import pickle
 import joblib
 from pathlib import Path
 
@@ -15,92 +14,55 @@ from model_evaluation import (
     evaluate_model
 )
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
 
 def main():
 
-    # Database path
-    db_path = r"../data/inventory.db"
+    db_path = PROJECT_ROOT / "data" / "inventory.db"
 
-    # Create models directory
-    model_dir = Path("models")
-    model_dir.mkdir(exist_ok=True)
+    model_dir = PROJECT_ROOT / "models"
+    model_dir.mkdir(parents=True, exist_ok=True)
 
-    # -------------------------
-    # Load Data
-    # -------------------------
     df = load_vendor_invoice_data(db_path)
 
-    # -------------------------
-    # Prepare Features
-    # -------------------------
     X, y = prepare_features(df)
 
-    # -------------------------
-    # Split Dataset
-    # -------------------------
     X_train, X_test, y_train, y_test = split_data(X, y)
 
-    # -------------------------
-    # Train Models
-    # -------------------------
     lr_model = train_linear_regression(X_train, y_train)
     dt_model = train_decision_tree(X_train, y_train)
     rf_model = train_random_forest(X_train, y_train)
 
-    # -------------------------
-    # Evaluate Models
-    # -------------------------
-    results = []
-
-    results.append(
+    results = [
         evaluate_model(
-            lr_model,
-            X_test,
-            y_test,
+            lr_model, X_test, y_test,
             "Linear Regression"
-        )
-    )
-
-    results.append(
+        ),
         evaluate_model(
-            dt_model,
-            X_test,
-            y_test,
+            dt_model, X_test, y_test,
             "Decision Tree Regression"
-        )
-    )
-
-    results.append(
+        ),
         evaluate_model(
-            rf_model,
-            X_test,
-            y_test,
+            rf_model, X_test, y_test,
             "Random Forest Regression"
         )
-    )
+    ]
 
-    # -------------------------
-    # Select Best Model
-    # -------------------------
     best_model_info = min(results, key=lambda x: x["mae"])
-    best_model_name = best_model_info["model_name"]
 
     best_model = {
         "Linear Regression": lr_model,
         "Decision Tree Regression": dt_model,
         "Random Forest Regression": rf_model
-    }[best_model_name]
+    }[best_model_info["model_name"]]
 
-    # -------------------------
-    # Save Best Model
-    # -------------------------
     model_path = model_dir / "predict_freight_model.pkl"
 
     joblib.dump(best_model, model_path)
 
-    print(f"\nBest Model : {best_model_name}")
-    print(f"Model Saved Successfully!")
-    print(f"Saved Path : {model_path}")
+    print("\nBest Model:", best_model_info["model_name"])
+    print("Model saved:", model_path)
 
 
 if __name__ == "__main__":

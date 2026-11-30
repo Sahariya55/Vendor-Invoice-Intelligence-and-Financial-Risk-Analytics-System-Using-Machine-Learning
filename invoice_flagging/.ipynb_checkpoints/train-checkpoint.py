@@ -1,5 +1,5 @@
-import os
 import joblib
+from pathlib import Path
 
 from data_preprocessing import (
     load_invoice_data,
@@ -13,6 +13,8 @@ from modeling_evaluation import (
     evaluate_classifier
 )
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+MODEL_DIR = PROJECT_ROOT / "models"
 
 FEATURES = [
     "invoice_quantity",
@@ -27,36 +29,31 @@ TARGET = "flag_invoice"
 
 def main():
 
-    # 1. Create models directory
-    os.makedirs("models", exist_ok=True)
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
-    # 2. Load data
     df = load_invoice_data()
-
-    # 3. Create invoice risk labels
     df = apply_labels(df)
 
-    # 4. Split data
+    # Remove incomplete rows before model training
+    df = df.dropna(subset=FEATURES + [TARGET])
+
     X_train, X_test, y_train, y_test = split_data(
-        df,
-        FEATURES,
-        TARGET
+        df, FEATURES, TARGET
     )
 
-    # 5. Scale features
+    scaler_path = MODEL_DIR / "scaler.pkl"
+
     X_train_scaled, X_test_scaled, scaler = scale_features(
         X_train,
         X_test,
-        "models/scaler.pkl"
+        scaler_path
     )
 
-    # 6. Train Random Forest
     grid_search = train_random_forest_classifier(
         X_train_scaled,
         y_train
     )
 
-    # 7. Evaluate model
     evaluate_classifier(
         grid_search.best_estimator_,
         X_test_scaled,
@@ -64,10 +61,9 @@ def main():
         "Random Forest Classifier"
     )
 
-    # 8. Save best model
     joblib.dump(
         grid_search.best_estimator_,
-        "models/predict_flag_invoice.pkl"
+        MODEL_DIR / "predict_flag_invoice.pkl"
     )
 
     print("\nBest Parameters:")
@@ -76,8 +72,7 @@ def main():
     print("\nBest CV F1 Score:")
     print(grid_search.best_score_)
 
-    print("\nBest model saved successfully!")
-    print("Path: models/predict_flag_invoice.pkl")
+    print("\nModel and scaler saved successfully!")
 
 
 if __name__ == "__main__":
